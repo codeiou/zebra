@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [Zebra 8.0.0](https://github.com/ZcashFoundation/zebra/releases/tag/v8.0.0) - 2026-12-14
+
+### Added
+
+- Added the `consensus.shielded_pool_freeze_heights` config, which adopts a shielded pool freeze from a freeze announcement under the draft ZIP "Emergency Freeze of Shielded Pools". Zebra checks its stored blocks against the freeze heights at startup, and `getblockchaininfo` reports them. See the [Shielded Pool Freezes](https://zebra.zfnd.org/user/shielded-pool-freeze.html) page.
+- Allowed post-quantum transparent inputs in the mempool to spend unmined post-quantum outputs per ZIP 273.
+- Added mining to a post-quantum (PQ) receiver, such as a Bonsai key: from NU8, block templates pay the PQ receiver of `mining.miner_address` with a PQ output in the V7 coinbase transaction when the address has no Orchard receiver that the coinbase can pay. Zebra refuses to start with an address whose only payable receiver is a PQ receiver on a network with no NU8 activation height.
+
+### Changed
+
+- Rejected unsupported transaction versions in the mempool before UTXO lookups or output waits, avoided penalizing lagging pre-NU6.3 peers during the activation grace window, and scored peer misbehaviour for internal double-spends, oversized expiry heights, miner fee overflows, and unsupported transaction versions in blocks. An early-relayed compact block that fails one of these checks uses up the relaying peer's one unscored failure for its parent block, as other transaction failures do.
+- Rejected unmined transactions above 320,000 serialized bytes from the mempool as non-standard ([ZIP 273](https://zips.z.cash/zip-0273)), without penalizing peers. Blocks up to 2,000,000 bytes remain valid.
+- Accepted standard post-quantum transactions paying fees at one logical action per 800 post-quantum input bytes (instead of 160) in mempool relay, mempool eviction, and `getblocktemplate` transaction selection, combining V7 legacy and post-quantum input bytes before rounding per [ZIP 273](https://zips.z.cash/zip-0273) and [ZIP 317](https://zips.z.cash/zip-0317) Revision 3 ([zcash/zips#1559](https://github.com/zcash/zips/pull/1559)). A single-key post-quantum spend now requires 10 logical actions (4,000 zatoshis at Zebra marginal fee) instead of 50 (20,000 zatoshis), so standard wallet spends paying 10,000 zatoshis are no longer rejected as unpaid.
+
+### Fixed
+
+- Fixed `getblocksubsidy` to return `"fundingstreams": []` when no direct funding streams are active, so mining pools can always iterate the field.
+- Fixed address parsing to reject Sapling, TEX and unified addresses whose Bech32 or Bech32m encoding has invalid padding, as ZIP 173, ZIP 316 and ZIP 320 require. This applies to `mining.miner_address` and to RPCs such as `z_validateaddress`.
+
 ## [Zebra 8.0.0-rc.1](https://github.com/ZcashFoundation/zebra/releases/tag/v8.0.0-rc.1) - 2026-12-11
 
 ### Changed
